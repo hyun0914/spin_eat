@@ -5,7 +5,9 @@ import 'package:spin_eat/presentation/blocs/place/place_bloc.dart';
 import 'core/config/app_config.dart';
 import 'data/repositories/location_repository.dart';
 import 'data/repositories/place_repository.dart';
+import 'data/repositories/weather_repository.dart';
 import 'presentation/blocs/location/location_bloc.dart';
+import 'presentation/blocs/weather/weather_bloc.dart';
 import 'presentation/screens/home/home_screen.dart';
 
 void main() {
@@ -29,6 +31,11 @@ class SpinEatApp extends StatelessWidget {
         BlocProvider(
           create: (context) => PlaceBloc(
             placeRepository: PlaceRepository(),
+          ),
+        ),
+        BlocProvider(
+          create: (context) => WeatherBloc(
+            weatherRepository: WeatherRepository(),
           ),
         ),
       ],

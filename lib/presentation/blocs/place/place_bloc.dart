@@ -22,12 +22,20 @@ class PlaceBloc extends Bloc<PlaceEvent, PlaceState> {
       ) async {
     emit(const PlaceLoading());
     try {
-      final places = await placeRepository.searchByCategory(
-        categoryCode: event.categoryCode,
-        x: event.x,
-        y: event.y,
-        radius: event.radius
-      );
+      final places = event.keyword != null
+          ? await placeRepository.searchByKeyword(
+              query: event.keyword!,
+              x: event.x,
+              y: event.y,
+              radius: event.radius,
+              categoryCode: event.categoryCode,
+            )
+          : await placeRepository.searchByCategory(
+              categoryCode: event.categoryCode,
+              x: event.x,
+              y: event.y,
+              radius: event.radius,
+            );
       emit(PlaceLoaded(places: places));
     } catch (e) {
       emit(PlaceError(message: e.toString()));

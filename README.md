@@ -15,6 +15,9 @@
 - **현재 위치 새로고침** — 버튼 탭 한 번으로 위치 재탐색
 - **탐색 반경 조절** — 300m / 500m / 1km / 2km 중 선택, 지도에 원으로 시각화
 - **카테고리 선택** — 음식점 / 카페 / 편의점 / 대형마트 중 선택
+- **날씨 기반 카테고리 자동추천** — 현재 시간대와 실시간 날씨(기온·강수)를 조합해 카테고리를 자동으로 골라줌 (직접 선택하면 자동추천은 꺼짐)
+- **날씨 배지** — 지도 좌상단에 현재 기온·하늘상태 표시, 탭하면 상세 라벨 확인 가능
+- **날씨 맞춤 메뉴 추천** — 비/더위/추위일 때 어울리는 메뉴(칼국수, 냉면, 국밥 등)를 키워드로 검색해 랜덤 추천
 - **슬롯 애니메이션** — 뽑기 중 카테고리가 슬롯처럼 돌아가는 애니메이션
 - **랜덤 추천** — 주변 가게 중 하나를 무작위로 선택
 - **지도 핀** — 선택된 가게를 카카오맵 위에 마커로 표시
@@ -23,25 +26,53 @@
 - **뽑기 히스토리** — 누적 마커와 이동 경로를 지도 위에 선으로 연결해서 표시
 - **히스토리 초기화** — 누적된 뽑기 기록을 한 번에 삭제
 
+## 카테고리 추천 로직
+
+시간대와 날씨(강수·기온)를 조합해 카테고리와 메뉴 키워드를 정합니다.
+
+**시간대 기본 카테고리**
+
+| 시간 | 카테고리 |
+|---|---|
+| 6~10시 (아침) | 카페 |
+| 11~14시 (점심) | 음식점 |
+| 15~16시 (오후) | 카페 |
+| 17~21시 (저녁) | 음식점 |
+| 22~새벽5시 (야간) | 편의점 |
+
+**날씨 보정**
+
+| 상황 | 카테고리 | 메뉴 키워드 |
+|---|---|---|
+| 비/눈 | 음식점 | 칼국수·파전·수제비·부대찌개·전골 |
+| 추움(5도 이하) + 밥시간 | 음식점 | 국밥·찌개·어묵탕·닭한마리 |
+| 추움 + 카페시간 | 카페 | 따뜻한아메리카노·초코라떼·유자차 |
+| 추움 + 야간 | 편의점 | 어묵·호빵·즉석국물라면 |
+| 더움(30도 이상) + 밥시간 | 음식점 | 냉면·콩국수·막국수·삼계탕·초계국수 |
+| 더움 + 카페시간 | 카페 | 아이스아메리카노·빙수·스무디 |
+| 더움 + 야간 | 편의점 | 아이스크림·냉커피·슬러시 |
+| 맑음 + 야간 | 카페로 보정 | 없음 |
+| 그 외 | 시간대 기본값 그대로 | 없음 |
+
+카테고리 칩을 직접 선택하면 자동추천은 꺼집니다.
+
 ## 스크린샷
 
 <p align="center">
   <img src="screenshots/01_home.png" width="200" alt="홈 화면"/>
   &nbsp;&nbsp;
   <img src="screenshots/01_home_radius.png" width="200" alt="반경 원 표시"/>
-  &nbsp;&nbsp;
-  <img src="screenshots/02_category.png" width="200" alt="카테고리 선택"/>
 </p>
 <p align="center">
-  <sub>홈 화면&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 반경 원 표시&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 카테고리 선택</sub>
+  <sub>홈 화면&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 반경 원 표시</sub>
 </p>
 <br/>
 <p align="center">
-  <img src="screenshots/03_slot_animation.png" width="200" alt="슬롯 애니메이션"/>
+  <img src="screenshots/02_slot_animation.png" width="200" alt="슬롯 애니메이션"/>
   &nbsp;&nbsp;
-  <img src="screenshots/03_result.png" width="200" alt="추천 결과"/>
+  <img src="screenshots/02_result.png" width="200" alt="추천 결과"/>
   &nbsp;&nbsp;
-  <img src="screenshots/04_history.png" width="200" alt="히스토리 경로"/>
+  <img src="screenshots/03_history.png" width="200" alt="히스토리 경로"/>
 </p>
 <p align="center">
   <sub>슬롯 애니메이션&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 추천 결과&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 히스토리 경로</sub>
@@ -64,11 +95,14 @@
 lib/
 ├── core/
 │   ├── config/          # API 키 등 앱 설정
-│   └── constants/       # 카카오 카테고리 코드
+│   ├── constants/       # 카카오 카테고리 코드
+│   ├── services/        # 시간대·날씨 기반 카테고리 추천 로직
+│   └── utils/           # 시간대 추천, 기상청 격자 좌표 변환
 ├── data/
-│   └── repositories/    # 위치·장소 데이터 레이어
+│   ├── models/          # 장소·날씨 데이터 모델
+│   └── repositories/    # 위치·장소·날씨 데이터 레이어
 └── presentation/
-    ├── blocs/           # BLoC 상태관리 (location, place)
+    ├── blocs/           # BLoC 상태관리 (location, place, weather)
     └── screens/         # UI 화면
 ```
 
@@ -80,17 +114,20 @@ lib/
 flutter pub get
 ```
 
-### 2. 카카오 API 키 설정
+### 2. API 키 설정
 
-[카카오 개발자 콘솔](https://developers.kakao.com)에서 앱을 등록한 후, 아래와 같이 키를 환경변수로 주입합니다.
+[카카오 개발자 콘솔](https://developers.kakao.com)에서 앱을 등록하고, [공공데이터포털](https://www.data.go.kr)에서 기상청_단기예보 조회서비스를 신청해 키를 발급받습니다.
+
+`env.example.json`을 복사해 `env.json`을 만들고 발급받은 키를 채워 넣습니다 (`env.json`은 git에 커밋되지 않습니다).
+
+```bash
+cp env.example.json env.json
+```
 
 ### 3. 실행
 
 ```bash
-flutter run \
-  --dart-define=KAKAO_NATIVE_KEY=네이티브키 \
-  --dart-define=KAKAO_REST_KEY=REST키 \
-  --dart-define=KAKAO_JS_KEY=JS키
+flutter run --dart-define-from-file=env.json
 ```
 
 ## 권한 설정
@@ -108,3 +145,7 @@ flutter run \
 <key>NSLocationWhenInUseUsageDescription</key>
 <string>주변 가게를 추천하기 위해 위치 정보를 사용합니다.</string>
 ```
+
+## 출처 표기
+
+본 서비스는 기상청_단기예보 조회서비스(공공데이터포털)의 오픈API와 Kakao 지도를 활용하고 있습니다.

@@ -9,16 +9,18 @@ final class FetchPlaces extends PlaceEvent {
   final double x;
   final double y;
   final int radius;
+  final String? keyword;
 
   const FetchPlaces({
     required this.categoryCode,
     required this.x,
     required this.y,
     required this.radius,
+    this.keyword,
   });
 
   @override
-  List<Object> get props => [categoryCode, x, y];
+  List<Object> get props => [categoryCode, x, y, keyword ?? ''];
 }
 
 final class PickRandomPlace extends PlaceEvent {

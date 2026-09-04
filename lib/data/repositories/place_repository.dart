@@ -27,4 +27,25 @@ class PlaceRepository {
     );
     return (response.data['documents'] as List).map((json) => PlaceModel.fromJson(json)).toList();
   }
+
+  Future<List<PlaceModel>> searchByKeyword({
+    required String query,
+    required double x,
+    required double y,
+    required int radius,
+    String? categoryCode,
+  }) async {
+    final response = await _dio.get(
+      '/v2/local/search/keyword.json',
+      queryParameters: {
+        'query': query,
+        'x': x,
+        'y': y,
+        'radius': radius,
+        'sort': 'distance',
+        'category_group_code': ?categoryCode,
+      },
+    );
+    return (response.data['documents'] as List).map((json) => PlaceModel.fromJson(json)).toList();
+  }
 }
