@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/errors/app_exception.dart';
@@ -15,7 +16,7 @@ class WeatherRepository {
     required double longitude,
   }) async {
     final grid = KmaGridConverter.fromLatLon(latitude: latitude, longitude: longitude);
-    final baseDateTime = _resolveBaseDateTime(DateTime.now());
+    final baseDateTime = resolveBaseDateTime(DateTime.now());
 
     final response = await _dio.get(
       '/getUltraSrtFcst',
@@ -67,8 +68,11 @@ class WeatherRepository {
     return items;
   }
 
-  _KmaBaseDateTime _resolveBaseDateTime(DateTime now) {
-    // 초단기예보는 매시 30분에 생성되며 45분부터 API로 제공된다.
+  /// [now] 기준으로 조회 가능한 가장 최근 초단기예보의 발표 일자·시각을 구한다.
+  /// 초단기예보는 매시 30분에 생성되며 45분부터 API로 제공되므로,
+  /// 44분까지는 한 시간 전 발표분(자정 직후라면 전날 23:30)을 사용한다.
+  @visibleForTesting
+  static KmaBaseDateTime resolveBaseDateTime(DateTime now) {
     final base = now.minute >= 45 ? now : now.subtract(const Duration(hours: 1));
 
     final date = '${base.year.toString().padLeft(4, '0')}'
@@ -76,13 +80,14 @@ class WeatherRepository {
         '${base.day.toString().padLeft(2, '0')}';
     final time = '${base.hour.toString().padLeft(2, '0')}30';
 
-    return _KmaBaseDateTime(date: date, time: time);
+    return KmaBaseDateTime(date: date, time: time);
   }
 }
 
-class _KmaBaseDateTime {
+/// 기상청 API의 base_date(yyyyMMdd), base_time(HHmm) 쌍.
+class KmaBaseDateTime {
   final String date;
   final String time;
 
-  const _KmaBaseDateTime({required this.date, required this.time});
+  const KmaBaseDateTime({required this.date, required this.time});
 }
