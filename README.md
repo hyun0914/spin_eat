@@ -95,15 +95,18 @@
 lib/
 ├── core/
 │   ├── config/          # API 키 등 앱 설정
-│   ├── constants/       # 카카오 카테고리 코드
+│   ├── constants/       # 카카오 카테고리 코드, 앱 색상
 │   ├── services/        # 시간대·날씨 기반 카테고리 추천 로직
 │   └── utils/           # 시간대 추천, 기상청 격자 좌표 변환
 ├── data/
 │   ├── models/          # 장소·날씨 데이터 모델
 │   └── repositories/    # 위치·장소·날씨 데이터 레이어
 └── presentation/
-    ├── blocs/           # BLoC 상태관리 (location, place, weather)
-    └── screens/         # UI 화면
+    ├── blocs/           # BLoC 상태관리 (location, place, weather, spin)
+    └── screens/
+        └── home/
+            ├── home_screen.dart  # 지도·리스너·슬롯 애니메이션 조립
+            └── widgets/          # 날씨 배지, 반경/카테고리 선택, 뽑기 버튼, 슬롯 오버레이, 상세 시트 등
 ```
 
 ## 시작하기

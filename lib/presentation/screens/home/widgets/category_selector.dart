@@ -1,0 +1,93 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/kakao_categories.dart';
+import '../../../blocs/spin/spin_cubit.dart';
+import 'section_label.dart';
+
+/// 카테고리 선택 칩. 직접 선택하면 자동추천이 꺼진다.
+class CategorySelector extends StatelessWidget {
+  const CategorySelector({super.key});
+
+  static const List<({String code, String label, IconData icon})> _options = [
+    (code: KakaoCategories.restaurant, label: '음식점', icon: Icons.restaurant_rounded),
+    (code: KakaoCategories.cafe, label: '카페', icon: Icons.local_cafe_rounded),
+    (code: KakaoCategories.convenience, label: '편의점', icon: Icons.store_rounded),
+    (code: KakaoCategories.mart, label: '대형마트', icon: Icons.shopping_cart),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final categoryCode =
+        context.select((SpinCubit cubit) => cubit.state.categoryCode);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionLabel('카테고리'),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (final (index, option) in _options.indexed) ...[
+              if (index > 0) const SizedBox(width: 8),
+              _CategoryChip(
+                label: option.label,
+                icon: option.icon,
+                selected: categoryCode == option.code,
+                onTap: () =>
+                    context.read<SpinCubit>().selectCategory(option.code),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = selected ? Colors.white : AppColors.textMuted;
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : AppColors.chipBackground,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, size: 22, color: foreground),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: foreground,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
