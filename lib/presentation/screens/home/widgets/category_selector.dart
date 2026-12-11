@@ -11,16 +11,33 @@ class CategorySelector extends StatelessWidget {
   const CategorySelector({super.key});
 
   static const List<({String code, String label, IconData icon})> _options = [
-    (code: KakaoCategories.restaurant, label: '음식점', icon: Icons.restaurant_rounded),
+    (
+      code: KakaoCategories.restaurant,
+      label: '음식점',
+      icon: Icons.restaurant_rounded,
+    ),
     (code: KakaoCategories.cafe, label: '카페', icon: Icons.local_cafe_rounded),
-    (code: KakaoCategories.convenience, label: '편의점', icon: Icons.store_rounded),
+    (
+      code: KakaoCategories.convenience,
+      label: '편의점',
+      icon: Icons.store_rounded,
+    ),
     (code: KakaoCategories.mart, label: '대형마트', icon: Icons.shopping_cart),
   ];
 
+  /// 카테고리 코드의 화면 표시 이름(예: FD6 → 음식점)
+  static String labelOf(String code) => _options
+      .firstWhere(
+        (o) => o.code == code,
+        orElse: () => (code: code, label: '가게', icon: Icons.place),
+      )
+      .label;
+
   @override
   Widget build(BuildContext context) {
-    final categoryCode =
-        context.select((SpinCubit cubit) => cubit.state.categoryCode);
+    final categoryCode = context.select(
+      (SpinCubit cubit) => cubit.state.categoryCode,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

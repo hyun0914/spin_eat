@@ -6,10 +6,18 @@ import '../../../../data/models/place_model.dart';
 /// 뽑기 중 가게 이름이 슬롯처럼 돌아가는 오버레이.
 /// 어떤 가게를 보여줄지([place], [spinIndex])는 홈 화면의 애니메이션 상태가 정한다.
 class SpinOverlay extends StatelessWidget {
-  const SpinOverlay({super.key, required this.place, required this.spinIndex});
+  const SpinOverlay({
+    super.key,
+    required this.place,
+    required this.spinIndex,
+    this.notice,
+  });
 
   final PlaceModel? place;
   final int spinIndex;
+
+  /// 슬롯 위에 보여줄 안내(예: 키워드 결과가 없어 카테고리 전체에서 고르는 경우)
+  final String? notice;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +50,31 @@ class SpinOverlay extends StatelessWidget {
                   letterSpacing: 0.8,
                 ),
               ),
-              const SizedBox(height: 4),
+              if (notice != null) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    notice!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primary,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ] else
+                const SizedBox(height: 4),
               Container(
                 width: 32,
                 height: 2,

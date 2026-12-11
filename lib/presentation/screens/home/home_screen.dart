@@ -13,6 +13,7 @@ import '../../blocs/place/place_bloc.dart';
 import '../../blocs/spin/spin_cubit.dart';
 import '../../blocs/weather/weather_bloc.dart';
 import 'widgets/app_snack_bar.dart';
+import 'widgets/category_selector.dart';
 import 'widgets/control_panel.dart';
 import 'widgets/location_error_view.dart';
 import 'widgets/map_overlay_controls.dart';
@@ -41,6 +42,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _spinIndex = 0;
   int _spinStep = 0;
   PlaceModel? _spinWinner;
+  String? _spinNotice;
 
   static const List<int> _spinDelays = [
     60,
@@ -181,10 +183,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// 당첨 가게는 PlaceBloc(PickRandomPlace)이 이미 정했고, 여기서는 연출만 담당한다.
-  void _startSpinAnimation(List<PlaceModel> places, PlaceModel winner) {
+  void _startSpinAnimation(
+    List<PlaceModel> places,
+    PlaceModel winner, {
+    String? fallbackKeyword,
+  }) {
     if (places.isEmpty) return;
+    final categoryLabel = CategorySelector.labelOf(
+      context.read<SpinCubit>().state.categoryCode,
+    );
     setState(() {
       _isSpinning = true;
+      _spinNotice = fallbackKeyword == null
+          ? null
+          : '주변에 $fallbackKeyword 가게가 없어\n$categoryLabel 전체에서 골라요';
       _spinPlaces = places;
       _spinWinner = winner;
       _spinIndex = 0;
@@ -320,8 +332,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             switch (state) {
               case PlaceLoaded(selectedPlace: null):
                 context.read<PlaceBloc>().add(const PickRandomPlace());
-              case PlaceLoaded(:final places, :final selectedPlace?):
-                _startSpinAnimation(places, selectedPlace);
+              case PlaceLoaded(
+                  :final places,
+                  :final selectedPlace?,
+                  :final fallbackKeyword,
+                ):
+                _startSpinAnimation(
+                  places,
+                  selectedPlace,
+                  fallbackKeyword: fallbackKeyword,
+                );
               case PlaceEmpty(:final radius):
                 _showEmptyResultSnackBar(radius);
               case PlaceError(:final message):
@@ -437,6 +457,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           ? _spinPlaces[_spinIndex]
                           : null,
                       spinIndex: _spinIndex,
+                      notice: _spinNotice,
                     ),
                 ],
               ),

@@ -148,6 +148,95 @@ void main() {
     );
   });
 
+  group('키워드 검색 대체 경로', () {
+    const fetchByKeyword = FetchPlaces(
+      categoryCode: KakaoCategories.restaurant,
+      x: 127,
+      y: 37,
+      radius: 500,
+      keyword: '냉면',
+    );
+
+    void stubKeyword(List<PlaceModel> result) {
+      when(() => repository.searchByKeyword(
+            query: any(named: 'query'),
+            x: any(named: 'x'),
+            y: any(named: 'y'),
+            radius: any(named: 'radius'),
+            categoryCode: any(named: 'categoryCode'),
+          )).thenAnswer((_) async => result);
+    }
+
+    blocTest<PlaceBloc, PlaceState>(
+      '키워드 결과가 0개면 같은 카테고리·반경으로 다시 검색하고 대체 키워드를 남긴다',
+      setUp: () {
+        stubKeyword([]);
+        stubCategory(() async => [a, b]);
+      },
+      build: () => PlaceBloc(placeRepository: repository),
+      act: (bloc) => bloc.add(fetchByKeyword),
+      expect: () => [
+        const PlaceLoading(),
+        PlaceLoaded(places: [a, b], fallbackKeyword: '냉면'),
+      ],
+      verify: (_) {
+        verify(() => repository.searchByCategory(
+              categoryCode: KakaoCategories.restaurant,
+              x: 127,
+              y: 37,
+              radius: 500,
+            )).called(1);
+      },
+    );
+
+    blocTest<PlaceBloc, PlaceState>(
+      '키워드와 카테고리 전체 모두 0개면 PlaceEmpty',
+      setUp: () {
+        stubKeyword([]);
+        stubCategory(() async => []);
+      },
+      build: () => PlaceBloc(placeRepository: repository),
+      act: (bloc) => bloc.add(fetchByKeyword),
+      expect: () => [const PlaceLoading(), const PlaceEmpty(radius: 500)],
+    );
+
+    blocTest<PlaceBloc, PlaceState>(
+      '키워드 검색이 실패하면 대체 검색 없이 PlaceError',
+      setUp: () => when(() => repository.searchByKeyword(
+            query: any(named: 'query'),
+            x: any(named: 'x'),
+            y: any(named: 'y'),
+            radius: any(named: 'radius'),
+            categoryCode: any(named: 'categoryCode'),
+          )).thenAnswer((_) => Future.error(DioException(
+            requestOptions: RequestOptions(path: '/'),
+            type: DioExceptionType.connectionError,
+          ))),
+      build: () => PlaceBloc(placeRepository: repository),
+      act: (bloc) => bloc.add(fetchByKeyword),
+      expect: () => [
+        const PlaceLoading(),
+        PlaceError(message: const AppException(AppErrorType.network).message),
+      ],
+      verify: (_) => verifyNever(() => repository.searchByCategory(
+            categoryCode: any(named: 'categoryCode'),
+            x: any(named: 'x'),
+            y: any(named: 'y'),
+            radius: any(named: 'radius'),
+          )),
+    );
+
+    blocTest<PlaceBloc, PlaceState>(
+      '뽑은 뒤에도 대체 키워드가 유지된다',
+      build: () => PlaceBloc(placeRepository: repository, random: _FixedRandom(1)),
+      seed: () => PlaceLoaded(places: [a, b], fallbackKeyword: '냉면'),
+      act: (bloc) => bloc.add(const PickRandomPlace()),
+      expect: () => [
+        PlaceLoaded(places: [a, b], selectedPlace: b, fallbackKeyword: '냉면'),
+      ],
+    );
+  });
+
   group('PickRandomPlace', () {
     blocTest<PlaceBloc, PlaceState>(
       '주입한 Random이 고른 가게를 selectedPlace로 내보낸다',

@@ -32,24 +32,35 @@ class PlaceBloc extends Bloc<PlaceEvent, PlaceState> {
       ) async {
     emit(const PlaceLoading());
     try {
-      final places = event.keyword != null
-          ? await placeRepository.searchByKeyword(
-              query: event.keyword!,
-              x: event.x,
-              y: event.y,
-              radius: event.radius,
-              categoryCode: event.categoryCode,
-            )
-          : await placeRepository.searchByCategory(
-              categoryCode: event.categoryCode,
-              x: event.x,
-              y: event.y,
-              radius: event.radius,
-            );
+      final keyword = event.keyword;
+      var places = <PlaceModel>[];
+      String? fallbackKeyword;
+
+      if (keyword != null) {
+        places = await placeRepository.searchByKeyword(
+          query: keyword,
+          x: event.x,
+          y: event.y,
+          radius: event.radius,
+          categoryCode: event.categoryCode,
+        );
+      }
+
+      // 키워드가 없거나, 키워드 결과가 0개면 같은 카테고리 전체에서 찾는다.
+      if (places.isEmpty) {
+        fallbackKeyword = keyword;
+        places = await placeRepository.searchByCategory(
+          categoryCode: event.categoryCode,
+          x: event.x,
+          y: event.y,
+          radius: event.radius,
+        );
+      }
+
       if (places.isEmpty) {
         emit(PlaceEmpty(radius: event.radius));
       } else {
-        emit(PlaceLoaded(places: places));
+        emit(PlaceLoaded(places: places, fallbackKeyword: fallbackKeyword));
       }
     } catch (e) {
       debugPrint('PlaceBloc fetch failed: $e');
@@ -70,7 +81,11 @@ class PlaceBloc extends Bloc<PlaceEvent, PlaceState> {
     final picked = candidates[_random.nextInt(candidates.length)];
 
     _lastPickedId = picked.id;
-    emit(PlaceLoaded(places: current.places, selectedPlace: picked));
+    emit(PlaceLoaded(
+      places: current.places,
+      selectedPlace: picked,
+      fallbackKeyword: current.fallbackKeyword,
+    ));
   }
 
   void _onSelectPlace(
@@ -82,6 +97,7 @@ class PlaceBloc extends Bloc<PlaceEvent, PlaceState> {
       emit(PlaceLoaded(
         places: current.places,
         selectedPlace: event.place,
+        fallbackKeyword: current.fallbackKeyword,
       ));
     }
   }

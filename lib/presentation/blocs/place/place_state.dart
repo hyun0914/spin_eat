@@ -22,13 +22,17 @@ final class PlaceLoaded extends PlaceState {
   final List<PlaceModel> places;
   final PlaceModel? selectedPlace;
 
+  /// 키워드 검색 결과가 없어 카테고리 전체 검색으로 대체했을 때, 원래 검색한 키워드
+  final String? fallbackKeyword;
+
   const PlaceLoaded({
     required this.places,
     this.selectedPlace,
+    this.fallbackKeyword,
   });
 
   @override
-  List<Object> get props => [places, selectedPlace ?? ''];
+  List<Object?> get props => [places, selectedPlace, fallbackKeyword];
 }
 
 /// 반경 안에 검색 결과가 하나도 없는 상태.
