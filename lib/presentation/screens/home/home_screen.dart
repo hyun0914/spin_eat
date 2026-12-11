@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kakao_map_plugin/kakao_map_plugin.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/errors/location_exception.dart';
 import '../../../core/services/category_suggestion_service.dart';
 import '../../../data/models/place_model.dart';
 import '../../../data/models/weather_model.dart';
@@ -13,6 +14,7 @@ import '../../blocs/spin/spin_cubit.dart';
 import '../../blocs/weather/weather_bloc.dart';
 import 'widgets/app_snack_bar.dart';
 import 'widgets/control_panel.dart';
+import 'widgets/location_error_view.dart';
 import 'widgets/map_overlay_controls.dart';
 import 'widgets/place_detail_sheet.dart';
 import 'widgets/radius_selector.dart';
@@ -26,8 +28,12 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   KakaoMapController? mapController;
+
+  /// 위치 설정 화면으로 보냈는지. 앱으로 돌아오면 위치를 다시 가져온다.
+  /// (권한 팝업도 앱을 잠시 비활성화시키므로, 설정으로 보낸 경우에만 재시도해 팝업 반복을 막는다.)
+  bool _awaitingSettingsReturn = false;
 
   // 슬롯 애니메이션 전용 로컬 UI 상태. 뽑기 조건·결과·히스토리는 SpinCubit/PlaceBloc이 관리한다.
   bool _isSpinning = false;
@@ -54,6 +60,59 @@ class _HomeScreenState extends State<HomeScreen> {
     320,
     520,
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _awaitingSettingsReturn) {
+      _awaitingSettingsReturn = false;
+      _retryLocation();
+    }
+  }
+
+  void _retryLocation() => context.read<LocationBloc>().add(const GetLocation());
+
+  Future<void> _openLocationSettings(LocationErrorType type) async {
+    final repository = context.read<LocationBloc>().locationRepository;
+    _awaitingSettingsReturn = true;
+    final opened = type == LocationErrorType.serviceDisabled
+        ? await repository.openLocationSettings()
+        : await repository.openAppSettings();
+    if (!opened) _awaitingSettingsReturn = false;
+  }
+
+  /// 지도를 보던 중 새로고침에 실패하면 지도는 그대로 두고 스낵바로만 알린다.
+  void _showLocationRefreshErrorSnackBar(LocationErrorType type) {
+    final copy = LocationErrorCopy.of(type);
+    final settingsLabel = copy.settingsLabel;
+    showAppSnackBar(
+      context,
+      switch (type) {
+        LocationErrorType.permissionDenied => '위치 권한이 없어 위치를 새로 가져오지 못했어요',
+        LocationErrorType.unavailable => '위치를 새로 가져오지 못했어요',
+        _ => '위치를 새로 가져오지 못했어요. ${copy.description}',
+      },
+      icon: copy.icon,
+      action: settingsLabel == null
+          ? null
+          : SnackBarAction(
+              label: '설정 열기',
+              textColor: AppColors.primary,
+              onPressed: () => _openLocationSettings(type),
+            ),
+    );
+  }
 
   static LatLng _latLngOf(PlaceModel place) =>
       LatLng(double.parse(place.y), double.parse(place.x));
@@ -228,6 +287,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         BlocListener<LocationBloc, LocationState>(
           listener: (context, locationState) {
+            if (locationState is LocationRefreshError) {
+              _showLocationRefreshErrorSnackBar(locationState.type);
+              return;
+            }
             if (locationState is LocationWithData) {
               context.read<WeatherBloc>().add(
                     FetchWeather(
@@ -297,6 +360,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
+            );
+          }
+
+          if (locationState is LocationError) {
+            return LocationErrorView(
+              type: locationState.type,
+              onRetry: _retryLocation,
+              onOpenSettings: () => _openLocationSettings(locationState.type),
             );
           }
 
