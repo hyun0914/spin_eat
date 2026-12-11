@@ -10,8 +10,8 @@ typedef CategorySuggestion = ({String category, String? keyword});
 /// 1. 강수(비/눈) → 음식점 + 비 오는 날 음식 키워드로 시간대를 덮어쓴다.
 /// 2. 더위(30도 이상)/추위(5도 이하) → 시간대 카테고리는 유지하되, 그 시간대에 맞는
 ///    더위/추위용 키워드를 얹는다.
-/// 3. 맑고, 시간대 추천이 편의점(그 외 시간대)인 경우 → 카페로 보정한다.
-/// 4. 그 외에는 시간대 추천을 그대로 사용한다.
+/// 3. 그 외에는 시간대 추천을 그대로 사용한다.
+///    (맑은 날 야간(22~5시)에도 카페로 바꾸지 않고 편의점을 유지한다.)
 class CategorySuggestionService {
   static const List<String> _rainyComfortFoods = ['칼국수', '파전', '수제비', '부대찌개', '전골'];
 
@@ -48,10 +48,6 @@ class CategorySuggestionService {
         cafeMenus: _coldCafeMenus,
         convenienceSnacks: _coldConvenienceSnacks,
       );
-    }
-
-    if (weather.isClear && timeCategory == KakaoCategories.convenience) {
-      return (category: KakaoCategories.cafe, keyword: null);
     }
 
     return (category: timeCategory, keyword: null);

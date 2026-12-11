@@ -172,31 +172,21 @@ class _HomeScreenState extends State<HomeScreen> {
       weather: weather,
     );
 
-    if (weather != null) {
-      final timeOnly = CategorySuggestionService.resolve(
-        now: now,
-        weather: null,
-      );
-      if (result.category != timeOnly.category || result.keyword != null) {
-        _showWeatherSuggestionSnackBar(weather, result.keyword);
-      }
+    final keyword = result.keyword;
+    if (weather != null && keyword != null) {
+      _showWeatherSuggestionSnackBar(weather, keyword);
     }
 
     spinCubit.applySuggestion(result);
   }
 
-  void _showWeatherSuggestionSnackBar(WeatherModel weather, String? keyword) {
-    final String message;
-    if (keyword != null) {
-      final reason = weather.isPrecipitating
-          ? '비 소식이 있어'
-          : weather.isHot
-              ? '더운 날씨엔'
-              : '쌀쌀한 날씨엔';
-      message = '$reason $keyword 어때요?';
-    } else {
-      message = '맑은 날씨엔 카페를 추천해드려요';
-    }
+  void _showWeatherSuggestionSnackBar(WeatherModel weather, String keyword) {
+    final reason = weather.isPrecipitating
+        ? '비 소식이 있어'
+        : weather.isHot
+            ? '더운 날씨엔'
+            : '쌀쌀한 날씨엔';
+    final message = '$reason $keyword 어때요?';
 
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
