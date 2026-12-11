@@ -175,10 +175,9 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _startSpinAnimation(List<PlaceModel> places) {
+  /// 당첨 가게는 PlaceBloc(PickRandomPlace)이 이미 정했고, 여기서는 연출만 담당한다.
+  void _startSpinAnimation(List<PlaceModel> places, PlaceModel winner) {
     if (places.isEmpty) return;
-    final shuffled = List<PlaceModel>.from(places)..shuffle();
-    final winner = shuffled.first;
     setState(() {
       _isSpinning = true;
       _spinPlaces = places;
@@ -195,7 +194,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final winnerIndex = _spinPlaces.indexOf(_spinWinner!);
       setState(() => _spinIndex = winnerIndex >= 0 ? winnerIndex : _spinIndex);
       Future.delayed(const Duration(milliseconds: 400), () {
-        if (mounted) context.read<PlaceBloc>().add(SelectPlace(_spinWinner!));
+        if (mounted) _revealPlace(_spinWinner!);
       });
       return;
     }
@@ -207,6 +206,52 @@ class _HomeScreenState extends State<HomeScreen> {
       });
       _runSpinStep();
     });
+  }
+
+  void _revealPlace(PlaceModel place) {
+    setState(() => _isSpinning = false);
+    mapController?.setCenter(
+      LatLng(double.parse(place.y), double.parse(place.x)),
+    );
+    mapController?.setLevel(3);
+    Future.delayed(const Duration(milliseconds: 200), () {
+      if (mounted) {
+        storeInfo(place);
+      }
+    });
+    if (!placeHistory.any((p) => p.id == place.id)) {
+      setState(() {
+        placeHistory.add(place);
+      });
+    }
+
+    mapController?.addMarker(
+      markers: placeHistory.asMap().entries.map((entry) {
+        return Marker(
+          markerId: 'marker_${entry.key}',
+          latLng: LatLng(
+            double.parse(entry.value.y),
+            double.parse(entry.value.x),
+          ),
+        );
+      }).toList(),
+    );
+
+    if (placeHistory.length > 1) {
+      mapController?.clearPolyline();
+      mapController?.addPolyline(
+        polylines: [
+          Polyline(
+            polylineId: 'polyline_${placeHistory.length}',
+            points: placeHistory.map((entry) {
+              return LatLng(double.parse(entry.y), double.parse(entry.x));
+            }).toList(),
+            strokeColor: _primary,
+            strokeWidth: 4,
+          ),
+        ],
+      );
+    }
   }
 
   Widget _buildSpinOverlay() {
@@ -316,10 +361,16 @@ class _HomeScreenState extends State<HomeScreen> {
   void _applySuggestedCategory({WeatherModel? weather}) {
     if (_hasUserSelectedCategory) return;
     final now = DateTime.now();
-    final result = CategorySuggestionService.resolve(now: now, weather: weather);
+    final result = CategorySuggestionService.resolve(
+      now: now,
+      weather: weather,
+    );
 
     if (weather != null) {
-      final timeOnly = CategorySuggestionService.resolve(now: now, weather: null);
+      final timeOnly = CategorySuggestionService.resolve(
+        now: now,
+        weather: null,
+      );
       if (result.category != timeOnly.category || result.keyword != null) {
         _showWeatherSuggestionSnackBar(weather, result.keyword);
       }
@@ -337,8 +388,8 @@ class _HomeScreenState extends State<HomeScreen> {
       final reason = weather.isPrecipitating
           ? '비 소식이 있어'
           : weather.isHot
-              ? '더운 날씨엔'
-              : '쌀쌀한 날씨엔';
+          ? '더운 날씨엔'
+          : '쌀쌀한 날씨엔';
       message = '$reason $keyword 어때요?';
     } else {
       message = '맑은 날씨엔 카페를 추천해드려요';
@@ -860,69 +911,16 @@ class _HomeScreenState extends State<HomeScreen> {
                             // Spin button
                             BlocConsumer<PlaceBloc, PlaceState>(
                               listener: (context, state) {
-                                if (state is PlaceLoaded &&
-                                    state.selectedPlace == null) {
-                                  _startSpinAnimation(state.places);
-                                }
-                                if (state is PlaceLoaded &&
-                                    state.selectedPlace != null) {
-                                  setState(() => _isSpinning = false);
-                                  mapController?.setCenter(
-                                    LatLng(
-                                      double.parse(state.selectedPlace!.y),
-                                      double.parse(state.selectedPlace!.x),
-                                    ),
+                                if (state is! PlaceLoaded) return;
+                                if (state.selectedPlace == null) {
+                                  context.read<PlaceBloc>().add(
+                                    const PickRandomPlace(),
                                   );
-                                  mapController?.setLevel(3);
-                                  Future.delayed(
-                                    const Duration(milliseconds: 200),
-                                    () {
-                                      if (mounted) {
-                                        storeInfo(state.selectedPlace!);
-                                      }
-                                    },
+                                } else {
+                                  _startSpinAnimation(
+                                    state.places,
+                                    state.selectedPlace!,
                                   );
-                                  if (!placeHistory.any(
-                                    (p) => p.id == state.selectedPlace!.id,
-                                  )) {
-                                    setState(() {
-                                      placeHistory.add(state.selectedPlace!);
-                                    });
-                                  }
-
-                                  mapController?.addMarker(
-                                    markers: placeHistory.asMap().entries.map((
-                                      entry,
-                                    ) {
-                                      return Marker(
-                                        markerId: 'marker_${entry.key}',
-                                        latLng: LatLng(
-                                          double.parse(entry.value.y),
-                                          double.parse(entry.value.x),
-                                        ),
-                                      );
-                                    }).toList(),
-                                  );
-
-                                  if (placeHistory.length > 1) {
-                                    mapController?.clearPolyline();
-                                    mapController?.addPolyline(
-                                      polylines: [
-                                        Polyline(
-                                          polylineId:
-                                              'polyline_${placeHistory.length}',
-                                          points: placeHistory.map((entry) {
-                                            return LatLng(
-                                              double.parse(entry.y),
-                                              double.parse(entry.x),
-                                            );
-                                          }).toList(),
-                                          strokeColor: _primary,
-                                          strokeWidth: 4,
-                                        ),
-                                      ],
-                                    );
-                                  }
                                 }
                               },
                               builder: (context, state) {

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 
@@ -9,8 +11,14 @@ part 'place_state.dart';
 
 class PlaceBloc extends Bloc<PlaceEvent, PlaceState> {
   final PlaceRepository placeRepository;
+  final Random _random;
 
-  PlaceBloc({required this.placeRepository}) : super(const PlaceInitial()) {
+  /// 직전에 뽑힌 가게 id. 다시 뽑을 때 가능하면 제외한다.
+  String? _lastPickedId;
+
+  PlaceBloc({required this.placeRepository, Random? random})
+      : _random = random ?? Random(),
+        super(const PlaceInitial()) {
     on<FetchPlaces>(_onFetchPlaces);
     on<PickRandomPlace>(_onPickRandomPlace);
     on<SelectPlace>(_onSelectPlace);
@@ -46,14 +54,16 @@ class PlaceBloc extends Bloc<PlaceEvent, PlaceState> {
       PickRandomPlace event,
       Emitter<PlaceState> emit,
       ) {
-    if (state is PlaceLoaded) {
-      final current = state as PlaceLoaded;
-      final shuffled = List.from(current.places)..shuffle();
-      emit(PlaceLoaded(
-        places: current.places,
-        selectedPlace: shuffled.first,
-      ));
-    }
+    final current = state;
+    if (current is! PlaceLoaded || current.places.isEmpty) return;
+
+    // 후보가 2개 이상이면 직전에 뽑힌 가게는 제외해 연속 중복을 피한다.
+    final withoutLast = current.places.where((p) => p.id != _lastPickedId).toList();
+    final candidates = withoutLast.isNotEmpty ? withoutLast : current.places;
+    final picked = candidates[_random.nextInt(candidates.length)];
+
+    _lastPickedId = picked.id;
+    emit(PlaceLoaded(places: current.places, selectedPlace: picked));
   }
 
   void _onSelectPlace(
