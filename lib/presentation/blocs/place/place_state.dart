@@ -31,6 +31,16 @@ final class PlaceLoaded extends PlaceState {
   List<Object> get props => [places, selectedPlace ?? ''];
 }
 
+/// 반경 안에 검색 결과가 하나도 없는 상태.
+final class PlaceEmpty extends PlaceState {
+  final int radius;
+
+  const PlaceEmpty({required this.radius});
+
+  @override
+  List<Object> get props => [radius];
+}
+
 final class PlaceError extends PlaceState {
   final String message;
 

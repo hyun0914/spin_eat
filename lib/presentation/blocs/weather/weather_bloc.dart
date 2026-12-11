@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../core/errors/app_exception.dart';
 import '../../../data/models/weather_model.dart';
 import '../../../data/repositories/weather_repository.dart';
 
@@ -29,7 +30,7 @@ class WeatherBloc extends Bloc<WeatherEvent, WeatherState> {
       emit(WeatherLoaded(weather: weather));
     } catch (e) {
       debugPrint('WeatherBloc fetch failed: $e');
-      emit(WeatherError(message: e.toString()));
+      emit(WeatherError(message: AppException.from(e).message));
     }
   }
 }

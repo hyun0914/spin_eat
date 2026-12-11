@@ -16,6 +16,21 @@ class RadiusSelector extends StatelessWidget {
     (meters: 2000, label: '2km'),
   ];
 
+  static String labelOf(int meters) => _options
+      .firstWhere(
+        (o) => o.meters == meters,
+        orElse: () => (meters: meters, label: '${meters}m'),
+      )
+      .label;
+
+  /// [radius]보다 한 단계 넓은 반경. 이미 가장 넓으면 null.
+  static int? nextRadius(int radius) {
+    for (final option in _options) {
+      if (option.meters > radius) return option.meters;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final radius = context.select((SpinCubit cubit) => cubit.state.radius);

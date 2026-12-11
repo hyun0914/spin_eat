@@ -2,7 +2,9 @@ import 'dart:math';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 
+import '../../../core/errors/app_exception.dart';
 import '../../../data/models/place_model.dart';
 import '../../../data/repositories/place_repository.dart';
 
@@ -44,9 +46,14 @@ class PlaceBloc extends Bloc<PlaceEvent, PlaceState> {
               y: event.y,
               radius: event.radius,
             );
-      emit(PlaceLoaded(places: places));
+      if (places.isEmpty) {
+        emit(PlaceEmpty(radius: event.radius));
+      } else {
+        emit(PlaceLoaded(places: places));
+      }
     } catch (e) {
-      emit(PlaceError(message: e.toString()));
+      debugPrint('PlaceBloc fetch failed: $e');
+      emit(PlaceError(message: AppException.from(e).message));
     }
   }
 

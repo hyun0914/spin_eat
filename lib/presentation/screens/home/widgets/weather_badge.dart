@@ -18,12 +18,17 @@ class WeatherBadge extends StatelessWidget {
           opacity: animation,
           child: ScaleTransition(scale: animation, child: child),
         ),
-        child: state is WeatherLoaded
-            ? _WeatherPill(
-                key: const ValueKey('weather-pill'),
-                weather: state.weather,
-              )
-            : const SizedBox.shrink(key: ValueKey('weather-empty')),
+        child: switch (state) {
+          WeatherLoaded(:final weather) => _WeatherPill(
+              key: const ValueKey('weather-pill'),
+              weather: weather,
+            ),
+          WeatherError(:final message) => _WeatherErrorPill(
+              key: const ValueKey('weather-error'),
+              message: message,
+            ),
+          _ => const SizedBox.shrink(key: ValueKey('weather-empty')),
+        },
       ),
     );
   }
@@ -136,6 +141,70 @@ class _WeatherPillState extends State<_WeatherPill> {
                   : const SizedBox(width: 0, height: 0),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 날씨를 불러오지 못했을 때의 배지. 탭하면 원인을 펼쳐 보여준다.
+class _WeatherErrorPill extends StatefulWidget {
+  const _WeatherErrorPill({super.key, required this.message});
+
+  final String message;
+
+  @override
+  State<_WeatherErrorPill> createState() => _WeatherErrorPillState();
+}
+
+class _WeatherErrorPillState extends State<_WeatherErrorPill> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => setState(() => _expanded = !_expanded),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 220),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.10),
+              blurRadius: 16,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          alignment: Alignment.topLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.cloud_off_rounded,
+                size: 18,
+                color: AppColors.textMuted,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  _expanded ? widget.message : '날씨 정보 없음',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textMuted,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

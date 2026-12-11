@@ -11,9 +11,11 @@ import '../../blocs/location/location_bloc.dart';
 import '../../blocs/place/place_bloc.dart';
 import '../../blocs/spin/spin_cubit.dart';
 import '../../blocs/weather/weather_bloc.dart';
+import 'widgets/app_snack_bar.dart';
 import 'widgets/control_panel.dart';
 import 'widgets/map_overlay_controls.dart';
 import 'widgets/place_detail_sheet.dart';
+import 'widgets/radius_selector.dart';
 import 'widgets/spin_overlay.dart';
 import 'widgets/weather_badge.dart';
 
@@ -186,17 +188,27 @@ class _HomeScreenState extends State<HomeScreen> {
         : weather.isHot
             ? '더운 날씨엔'
             : '쌀쌀한 날씨엔';
-    final message = '$reason $keyword 어때요?';
+    showAppSnackBar(context, '$reason $keyword 어때요?');
+  }
 
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 3),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.textDark,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+  void _showEmptyResultSnackBar(int radius) {
+    final nextRadius = RadiusSelector.nextRadius(radius);
+    if (nextRadius == null) {
+      showAppSnackBar(
+        context,
+        '2km 안에 가게가 없어요. 다른 카테고리를 골라보세요.',
+        icon: Icons.search_off_rounded,
+      );
+      return;
+    }
+    showAppSnackBar(
+      context,
+      '주변에 가게가 없어요. 반경을 넓혀보세요.',
+      icon: Icons.search_off_rounded,
+      action: SnackBarAction(
+        label: '${RadiusSelector.labelOf(nextRadius)}로 넓히기',
+        textColor: AppColors.primary,
+        onPressed: () => context.read<SpinCubit>().changeRadius(nextRadius),
       ),
     );
   }
@@ -242,11 +254,21 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         BlocListener<PlaceBloc, PlaceState>(
           listener: (context, state) {
-            if (state is! PlaceLoaded) return;
-            if (state.selectedPlace == null) {
-              context.read<PlaceBloc>().add(const PickRandomPlace());
-            } else {
-              _startSpinAnimation(state.places, state.selectedPlace!);
+            switch (state) {
+              case PlaceLoaded(selectedPlace: null):
+                context.read<PlaceBloc>().add(const PickRandomPlace());
+              case PlaceLoaded(:final places, :final selectedPlace?):
+                _startSpinAnimation(places, selectedPlace);
+              case PlaceEmpty(:final radius):
+                _showEmptyResultSnackBar(radius);
+              case PlaceError(:final message):
+                showAppSnackBar(
+                  context,
+                  message,
+                  icon: Icons.error_outline_rounded,
+                );
+              case PlaceInitial() || PlaceLoading():
+                break;
             }
           },
         ),

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../core/config/app_config.dart';
+import '../../core/errors/app_exception.dart';
 import '../../core/utils/kma_grid_converter.dart';
 import '../models/weather_model.dart';
 
@@ -32,10 +33,38 @@ class WeatherRepository {
       },
     );
 
-    final body = response.data['response']['body'];
-    final items = (body['items']['item'] as List).cast<Map<String, dynamic>>();
-
+    final items = _parseItems(response.data);
     return WeatherModel.fromKmaItems(items);
+  }
+
+  /// 기상청 API는 오류도 HTTP 200으로 내려주는 경우가 많아 resultCode로 판별한다.
+  /// 인증키 오류는 JSON 대신 XML(OpenAPI_ServiceResponse)로 오기도 한다.
+  List<Map<String, dynamic>> _parseItems(dynamic data) {
+    if (data is! Map) {
+      final text = data?.toString() ?? '';
+      throw AppException(text.contains('SERVICE_KEY') ? AppErrorType.unauthorized : AppErrorType.server);
+    }
+
+    final body = data['response'] as Map?;
+    final resultCode = (body?['header'] as Map?)?['resultCode']?.toString();
+    switch (resultCode) {
+      case '00':
+        break;
+      case '03':
+        throw const AppException(AppErrorType.noResult);
+      case '22':
+        throw const AppException(AppErrorType.rateLimited);
+      case '30':
+      case '31':
+      case '32':
+        throw const AppException(AppErrorType.unauthorized);
+      default:
+        throw const AppException(AppErrorType.server);
+    }
+
+    final items = (body?['body']?['items']?['item'] as List?)?.cast<Map<String, dynamic>>();
+    if (items == null || items.isEmpty) throw const AppException(AppErrorType.noResult);
+    return items;
   }
 
   _KmaBaseDateTime _resolveBaseDateTime(DateTime now) {

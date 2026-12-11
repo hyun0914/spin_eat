@@ -20,7 +20,7 @@ final class FetchPlaces extends PlaceEvent {
   });
 
   @override
-  List<Object> get props => [categoryCode, x, y, keyword ?? ''];
+  List<Object> get props => [categoryCode, x, y, radius, keyword ?? ''];
 }
 
 final class PickRandomPlace extends PlaceEvent {
