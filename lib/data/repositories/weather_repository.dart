@@ -7,16 +7,24 @@ import '../../core/utils/kma_grid_converter.dart';
 import '../models/weather_model.dart';
 
 class WeatherRepository {
-  final Dio _dio = Dio(BaseOptions(
-    baseUrl: 'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0',
-  ));
+  final Dio _dio;
+
+  /// 현재 시각. 테스트에서 기준 시각을 고정할 수 있게 주입받는다.
+  final DateTime Function() _clock;
+
+  WeatherRepository({Dio? dio, DateTime Function()? clock})
+      : _dio = dio ??
+            Dio(BaseOptions(
+              baseUrl: 'https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0',
+            )),
+        _clock = clock ?? DateTime.now;
 
   Future<WeatherModel> getCurrentWeather({
     required double latitude,
     required double longitude,
   }) async {
     final grid = KmaGridConverter.fromLatLon(latitude: latitude, longitude: longitude);
-    final baseDateTime = resolveBaseDateTime(DateTime.now());
+    final baseDateTime = resolveBaseDateTime(_clock());
 
     final response = await _dio.get(
       '/getUltraSrtFcst',
@@ -63,9 +71,14 @@ class WeatherRepository {
         throw const AppException(AppErrorType.server);
     }
 
-    final items = (body?['body']?['items']?['item'] as List?)?.cast<Map<String, dynamic>>();
-    if (items == null || items.isEmpty) throw const AppException(AppErrorType.noResult);
-    return items;
+    // 데이터가 없으면 items가 빈 문자열("")로 오기도 하므로 타입을 하나씩 확인한다.
+    final responseBody = body?['body'];
+    final itemsWrapper = responseBody is Map ? responseBody['items'] : null;
+    final rawItems = itemsWrapper is Map ? itemsWrapper['item'] : null;
+    if (rawItems is! List || rawItems.isEmpty) {
+      throw const AppException(AppErrorType.noResult);
+    }
+    return rawItems.whereType<Map>().map((item) => item.cast<String, dynamic>()).toList();
   }
 
   /// [now] 기준으로 조회 가능한 가장 최근 초단기예보의 발표 일자·시각을 구한다.
