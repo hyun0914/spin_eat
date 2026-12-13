@@ -38,6 +38,46 @@ void main() {
     expect(cubit.state.categoryCode, KakaoCategories.cafe);
   });
 
+  group('toggleAutoSuggest', () {
+    test('켜져 있으면 끄고, 지금 선택된 카테고리와 키워드는 유지한다', () {
+      cubit.applySuggestion((category: KakaoCategories.restaurant, keyword: '냉면'));
+      cubit.toggleAutoSuggest();
+
+      expect(cubit.state.isAutoSuggestEnabled, isFalse);
+      expect(cubit.state.categoryCode, KakaoCategories.restaurant);
+      expect(cubit.state.suggestedKeyword, '냉면');
+    });
+
+    test('끈 뒤에는 추천을 무시한다', () {
+      cubit.toggleAutoSuggest();
+      final applied = cubit.applySuggestion((category: KakaoCategories.cafe, keyword: null));
+
+      expect(applied, isFalse);
+      expect(cubit.state.hasCategory, isFalse);
+    });
+
+    test('직접 선택으로 꺼진 뒤 다시 켜면 추천이 반영된다', () {
+      cubit.selectCategory(KakaoCategories.mart);
+      cubit.toggleAutoSuggest();
+
+      expect(cubit.state.isAutoSuggestEnabled, isTrue);
+
+      final applied = cubit.applySuggestion((category: KakaoCategories.restaurant, keyword: '국밥'));
+      expect(applied, isTrue);
+      expect(cubit.state.categoryCode, KakaoCategories.restaurant);
+      expect(cubit.state.suggestedKeyword, '국밥');
+    });
+
+    test('다시 켤 때 이전 추천 키워드를 비운다', () {
+      cubit.applySuggestion((category: KakaoCategories.restaurant, keyword: '냉면'));
+      cubit.toggleAutoSuggest();
+      cubit.toggleAutoSuggest();
+
+      expect(cubit.state.isAutoSuggestEnabled, isTrue);
+      expect(cubit.state.suggestedKeyword, isNull);
+    });
+  });
+
   test('히스토리는 같은 가게를 중복 추가하지 않고, 초기화하면 비워진다', () {
     cubit.addToHistory(_place('1'));
     cubit.addToHistory(_place('2'));

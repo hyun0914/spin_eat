@@ -6,7 +6,7 @@ import '../../../../core/constants/kakao_categories.dart';
 import '../../../blocs/spin/spin_cubit.dart';
 import 'section_label.dart';
 
-/// 카테고리 선택 칩. 직접 선택하면 자동추천이 꺼진다.
+/// 카테고리 선택 칩. 직접 선택하면 자동추천이 꺼지고, 제목 줄의 토글로 다시 켤 수 있다.
 class CategorySelector extends StatelessWidget {
   const CategorySelector({super.key});
 
@@ -42,7 +42,10 @@ class CategorySelector extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionLabel('카테고리'),
+        const Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [SectionLabel('카테고리'), _AutoSuggestToggle()],
+        ),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -59,6 +62,53 @@ class CategorySelector extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// 시간대·날씨 기반 자동추천 ON/OFF 토글 칩.
+class _AutoSuggestToggle extends StatelessWidget {
+  const _AutoSuggestToggle();
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = context.select(
+      (SpinCubit cubit) => cubit.state.isAutoSuggestEnabled,
+    );
+    final foreground = enabled ? AppColors.primary : AppColors.textMuted;
+
+    return Semantics(
+      button: true,
+      toggled: enabled,
+      label: '자동추천',
+      child: GestureDetector(
+        onTap: () => context.read<SpinCubit>().toggleAutoSuggest(),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: enabled
+                ? AppColors.primary.withValues(alpha: 0.08)
+                : AppColors.chipBackground,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.auto_awesome_rounded, size: 13, color: foreground),
+              const SizedBox(width: 4),
+              Text(
+                enabled ? '자동추천 ON' : '자동추천 OFF',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: foreground,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

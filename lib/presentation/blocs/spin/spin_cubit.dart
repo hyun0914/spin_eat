@@ -24,6 +24,16 @@ class SpinCubit extends Cubit<SpinState> {
     ));
   }
 
+  /// 자동추천을 켜거나 끈다. 켤 때는 이전 추천 키워드를 비워 새로 계산하게 한다.
+  /// 끌 때는 지금 선택된 카테고리를 그대로 둔다.
+  void toggleAutoSuggest() {
+    final enable = !state.isAutoSuggestEnabled;
+    emit(state.copyWith(
+      isAutoSuggestEnabled: enable,
+      suggestedKeyword: enable ? () => null : null,
+    ));
+  }
+
   /// 자동추천이 켜져 있을 때만 추천 결과를 반영한다. 반영했으면 true를 반환한다.
   bool applySuggestion(CategorySuggestion suggestion) {
     if (!state.isAutoSuggestEnabled) return false;

@@ -235,7 +235,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     context.read<SpinCubit>().addToHistory(place);
   }
 
-  void _applySuggestedCategory({WeatherModel? weather}) {
+  /// [announceAlways]가 true면 날씨 키워드가 없어도 추천 결과를 스낵바로 알린다.
+  /// (자동추천을 다시 켰을 때 무엇으로 바뀌었는지 보여주기 위함)
+  void _applySuggestedCategory({
+    WeatherModel? weather,
+    bool announceAlways = false,
+  }) {
     final spinCubit = context.read<SpinCubit>();
     if (!spinCubit.state.isAutoSuggestEnabled) return;
 
@@ -248,9 +253,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final keyword = result.keyword;
     if (weather != null && keyword != null) {
       _showWeatherSuggestionSnackBar(weather, keyword);
+    } else if (announceAlways) {
+      final label = CategorySelector.labelOf(result.category);
+      showAppSnackBar(
+        context,
+        '지금 시간엔 $label${_objectParticle(label)} 추천해요',
+        icon: Icons.auto_awesome_rounded,
+      );
     }
 
     spinCubit.applySuggestion(result);
+  }
+
+  /// 받침 유무에 따라 '을/를'을 고른다.
+  static String _objectParticle(String word) {
+    final last = word.codeUnitAt(word.length - 1);
+    if (last < 0xAC00 || last > 0xD7A3) return '를';
+    return (last - 0xAC00) % 28 == 0 ? '를' : '을';
+  }
+
+  /// 자동추천을 다시 켰을 때 현재 시간과 (불러왔다면) 날씨로 바로 추천한다.
+  void _onAutoSuggestEnabled() {
+    final weatherState = context.read<WeatherBloc>().state;
+    _applySuggestedCategory(
+      weather: weatherState is WeatherLoaded ? weatherState.weather : null,
+      announceAlways: true,
+    );
   }
 
   void _showWeatherSuggestionSnackBar(WeatherModel weather, String keyword) {
@@ -318,6 +346,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               );
             }
           },
+        ),
+        BlocListener<SpinCubit, SpinState>(
+          listenWhen: (prev, curr) =>
+              !prev.isAutoSuggestEnabled && curr.isAutoSuggestEnabled,
+          listener: (context, _) => _onAutoSuggestEnabled(),
         ),
         BlocListener<SpinCubit, SpinState>(
           listenWhen: (prev, curr) => prev.radius != curr.radius,
