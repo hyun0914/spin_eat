@@ -22,8 +22,14 @@ import 'widgets/radius_selector.dart';
 import 'widgets/spin_overlay.dart';
 import 'widgets/weather_badge.dart';
 
+/// 지도 영역을 그리는 함수. 테스트에서 카카오맵(웹뷰) 대신 다른 위젯을 넣을 때 쓴다.
+typedef HomeMapBuilder = Widget Function(BuildContext context, LatLng center);
+
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, @visibleForTesting this.mapBuilder});
+
+  /// null이면 카카오맵을 사용한다.
+  final HomeMapBuilder? mapBuilder;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -83,7 +89,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  void _retryLocation() => context.read<LocationBloc>().add(const GetLocation());
+  void _retryLocation() =>
+      context.read<LocationBloc>().add(const GetLocation());
 
   Future<void> _openLocationSettings(LocationErrorType type) async {
     final repository = context.read<LocationBloc>().locationRepository;
@@ -285,8 +292,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final reason = weather.isPrecipitating
         ? '비 소식이 있어'
         : weather.isHot
-            ? '더운 날씨엔'
-            : '쌀쌀한 날씨엔';
+        ? '더운 날씨엔'
+        : '쌀쌀한 날씨엔';
     showAppSnackBar(context, '$reason $keyword 어때요?');
   }
 
@@ -333,11 +340,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             }
             if (locationState is LocationWithData) {
               context.read<WeatherBloc>().add(
-                    FetchWeather(
-                      latitude: locationState.latitude,
-                      longitude: locationState.longitude,
-                    ),
-                  );
+                FetchWeather(
+                  latitude: locationState.latitude,
+                  longitude: locationState.longitude,
+                ),
+              );
             }
             if (locationState is LocationUpdate) {
               _updateCircle();
@@ -366,10 +373,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               case PlaceLoaded(selectedPlace: null):
                 context.read<PlaceBloc>().add(const PickRandomPlace());
               case PlaceLoaded(
-                  :final places,
-                  :final selectedPlace?,
-                  :final fallbackKeyword,
-                ):
+                :final places,
+                :final selectedPlace?,
+                :final fallbackKeyword,
+              ):
                 _startSpinAnimation(
                   places,
                   selectedPlace,
@@ -433,21 +440,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: Scaffold(
               body: Stack(
                 children: [
-                  KakaoMap(
-                    onMapCreated: (controller) {
-                      setState(() => mapController = controller);
-                      _addRadiusCircle(
-                        locationState.latitude,
-                        locationState.longitude,
-                      );
-                    },
-                    onMarkerTap: (markerId, latLng, zoomLevel) =>
-                        _onMarkerTap(markerId),
-                    center: LatLng(
-                      locationState.latitude,
-                      locationState.longitude,
-                    ),
-                  ),
+                  widget.mapBuilder?.call(
+                        context,
+                        LatLng(locationState.latitude, locationState.longitude),
+                      ) ??
+                      KakaoMap(
+                        onMapCreated: (controller) {
+                          setState(() => mapController = controller);
+                          _addRadiusCircle(
+                            locationState.latitude,
+                            locationState.longitude,
+                          );
+                        },
+                        onMarkerTap: (markerId, latLng, zoomLevel) =>
+                            _onMarkerTap(markerId),
+                        center: LatLng(
+                          locationState.latitude,
+                          locationState.longitude,
+                        ),
+                      ),
                   const SafeArea(
                     child: Align(
                       alignment: Alignment.topCenter,
