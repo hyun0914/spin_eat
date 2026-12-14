@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kakao_map_plugin/kakao_map_plugin.dart';
@@ -13,7 +14,12 @@ import 'presentation/screens/home/home_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  AuthRepository.initialize(appKey: AppConfig.kakaoJsKey);
+  AuthRepository.initialize(
+    appKey: AppConfig.kakaoJsKey,
+    // iOS 웹뷰는 baseUrl 없이 HTML을 띄우면 출처가 비어 카카오 지도 SDK가 도메인 검증에서 막는다.
+    // 카카오 개발자센터 > 플랫폼 > Web 사이트 도메인에 같은 주소(http://localhost)를 등록해야 한다.
+    baseUrl: defaultTargetPlatform == TargetPlatform.iOS ? AppConfig.kakaoMapIosBaseUrl : null,
+  );
   runApp(const SpinEatApp());
 }
 
