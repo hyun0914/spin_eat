@@ -127,8 +127,6 @@ flutter pub get
 cp env.example.json env.json
 ```
 
-**iOS에서 지도를 쓰려면** 카카오 개발자센터 > 내 애플리케이션 > 앱 설정 > 플랫폼 > **Web** 의 사이트 도메인에 `http://localhost`를 추가해야 합니다. (iOS 웹뷰는 이 주소를 출처로 카카오 지도를 불러옵니다. 등록하지 않으면 지도가 빈 화면으로 나옵니다.)
-
 ### 3. 실행
 
 ```bash
